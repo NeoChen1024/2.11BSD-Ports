@@ -844,7 +844,8 @@ static int udp_recv_until_done(int ufd, int ctrl_fd, struct udp_track *tr,
 
 /* ---- Server ---- */
 
-static int open_udp_socket(uint32_t win_size, uint16_t *out_port)
+static int open_udp_socket(uint32_t win_size, uint16_t *out_port,
+	uint32_t *actual_snd, uint32_t *actual_rcv)
 {
 	struct sockaddr_in sa;
 	socklen_t slen = (socklen_t)sizeof(sa);
@@ -853,7 +854,7 @@ static int open_udp_socket(uint32_t win_size, uint16_t *out_port)
 	ufd = socket(AF_INET, SOCK_DGRAM, 0);
 	if (ufd < 0)
 		return -1;
-	apply_sockopts(ufd, win_size, 0, 0, NULL, NULL);
+	apply_sockopts(ufd, win_size, 0, 0, actual_snd, actual_rcv);
 	memset(&sa, 0, sizeof(sa));
 	sa.sin_family = AF_INET;
 	sa.sin_addr.s_addr = htonl(INADDR_ANY);
@@ -876,7 +877,7 @@ static void handle_client(int fd, const struct sockaddr_in *peer,
 	uint8_t rbuf[REQ_LEN], abuf[ACK_LEN], sbuf[STATS_LEN];
 	struct req_msg req;
 	struct stats_msg st, tx_st, rx_st;
-	uint32_t use_win, sndbuf = 0, rcvbuf = 0;
+	uint32_t sndbuf = 0, rcvbuf = 0;
 	uint16_t udp_port = 0;
 	int ufd = -1;
 	int nodelay;
@@ -893,12 +894,16 @@ static void handle_client(int fd, const struct sockaddr_in *peer,
 		return;
 	}
 
-	use_win = req.win_size > 0 ? req.win_size : srv_win;
+	/*
+	 * Apply only the server's own -w setting (default: OS default).
+	 * Shrinking a host server's SO_RCVBUF to a small 2.11BSD client window
+	 * (4-8 KiB) falls below loopback MSS on Linux and stalls in persist.
+	 */
 	nodelay = (req.flags & FLAG_NODELAY) != 0 || req.mode == MODE_RTT;
-	apply_sockopts(fd, use_win, nodelay, 1, &sndbuf, &rcvbuf);
+	apply_sockopts(fd, srv_win, nodelay, 1, &sndbuf, &rcvbuf);
 
 	if (req.mode == MODE_UDP_TX || req.mode == MODE_UDP_RX) {
-		ufd = open_udp_socket(use_win, &udp_port);
+		ufd = open_udp_socket(srv_win, &udp_port, &sndbuf, &rcvbuf);
 		if (ufd < 0) {
 			memset(abuf, 0, sizeof(abuf));
 			abuf[0] = 'I'; abuf[1] = 'P'; abuf[2] = '1'; abuf[3] = 'H';
@@ -907,7 +912,6 @@ static void handle_client(int fd, const struct sockaddr_in *peer,
 			send_all(fd, abuf, ACK_LEN);
 			return;
 		}
-		apply_sockopts(ufd, use_win, 0, 0, &sndbuf, &rcvbuf);
 	}
 
 	abuf[0] = 'I'; abuf[1] = 'P'; abuf[2] = '1'; abuf[3] = 'H';
@@ -1057,6 +1061,8 @@ static int run_server(uint16_t port, uint32_t win_size, int one_off)
 		return 1;
 	}
 	setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
+	if (win_size > 0)
+		apply_sockopts(lfd, win_size, 0, 0, NULL, NULL);
 
 	memset(&sa, 0, sizeof(sa));
 	sa.sin_family = AF_INET;

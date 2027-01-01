@@ -50,7 +50,10 @@ Defaults: 4096 (TCP), 1024 (UDP), 64 (RTT).
 Maximum: 8192 (TCP), 1472 (UDP), 4096 (RTT).
 .TP
 .BI \-w " size"
-Request \fBSO_SNDBUF\fR and \fBSO_RCVBUF\fR sizes (supports K/M suffix).
+Request \fBSO_SNDBUF\fR and \fBSO_RCVBUF\fR sizes on the local endpoint
+(supports K/M suffix).
+Client \fB\-w\fR does not modify the server's socket buffers; pass \fB\-w\fR
+with \fB\-s\fR to override the server's OS defaults.
 On 2.11BSD, \fBSB_MAX\fR caps socket buffers at 8192 bytes.
 .TP
 .BI \-i " sec"

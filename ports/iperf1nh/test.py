@@ -50,6 +50,7 @@ def test_mode(host_bin, label, client_args, patterns, server_extra=()):
                 f"{label}: missing {pat!r} in client output:\n{cli.stdout}\nserver:\n{srv_out}"
             )
         print(f"  PASS {label}")
+        return cli.stdout
     finally:
         if srv.poll() is None:
             srv.kill()
@@ -68,6 +69,32 @@ def test_host(host_bin):
     r = run([host_bin, "-c", "127.0.0.1", "-u", "-b"], check=False)
     assert r.returncode == 2
     print("  PASS bad flags rejected")
+
+    # Client -w 4K must not shrink the server's receive buffer (which stalls
+    # Linux loopback in TCP persist at ~100 KB/s).
+    out = test_mode(
+        host_bin,
+        "TCP TX (-t 1 -w 4K, server default buf)",
+        ["-t", "1", "-l", "4K", "-w", "4K"],
+        [r"TCP TX", r"sender:", r"receiver:.* [MG]B/s"],
+    )
+    m = re.search(r"local_buf=(\d+)/(\d+)\s+remote_buf=(\d+)/(\d+)", out)
+    assert m, f"missing buf summary:\n{out}"
+    loc_rcv, rem_rcv = int(m.group(2)), int(m.group(4))
+    assert rem_rcv > loc_rcv, f"server rcvbuf ({rem_rcv}) was shrunk to client -w ({loc_rcv})"
+
+    # Server -s -w overrides the server's own buffers independently of client -w.
+    out_sw = test_mode(
+        host_bin,
+        "TCP TX (-s -w 64K vs client -w 4K)",
+        ["-t", "1", "-l", "4K", "-w", "4K"],
+        [r"TCP TX", r"sender:", r"receiver:"],
+        server_extra=("-w", "64K"),
+    )
+    m = re.search(r"remote_buf=(\d+)/(\d+)", out_sw)
+    assert m and int(m.group(1)) >= 65536 and int(m.group(2)) >= 65536, (
+        f"server -w 64K did not apply:\n{out_sw}"
+    )
 
     test_mode(
         host_bin,
