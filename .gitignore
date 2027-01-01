@@ -1,0 +1,6 @@
+build/
+local.mk
+*.o
+*.kdbg
+__pycache__/
+*.pyc

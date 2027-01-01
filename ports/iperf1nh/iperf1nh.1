@@ -1,0 +1,88 @@
+.TH IPERF1NH 1 "January 2027" "2.11BSD-Ports" "User Commands"
+.SH NAME
+iperf1nh \- minimal TCP/UDP throughput and RTT network benchmark
+.SH SYNOPSIS
+.B iperf1nh
+.B \-s
+[\fB\-p\fR \fIport\fR]
+[\fB\-w\fR \fIsize\fR]
+[\fB\-1\fR]
+.br
+.B iperf1nh
+.B \-c
+\fIhost\fR
+[\fB\-p\fR \fIport\fR]
+[\fB\-t\fR \fIsec\fR]
+[\fB\-l\fR \fIlen\fR]
+[\fB\-w\fR \fIsize\fR]
+[\fB\-i\fR \fIsec\fR]
+[\fB\-N\fR]
+[\fB\-R\fR | \fB\-b\fR | \fB\-u\fR [\fB\-R\fR] [\fB\-B\fR \fIkbps\fR] | \fB\-r\fR [\fB\-n\fR \fIcount\fR]]
+.br
+.B iperf1nh
+.B \-T
+.SH DESCRIPTION
+.B iperf1nh
+measures TCP throughput, bidirectional TCP throughput, UDP packet rate and
+loss, and small-packet TCP round-trip latency between two machines running
+.BR iperf1nh .
+The same source builds for 2.11BSD (with
+.BR kb11cc )
+and modern Unix hosts.
+.SH OPTIONS
+.TP
+.B \-s
+Run in server mode.
+.TP
+.BI \-c " host"
+Run in client mode and connect to
+.IR host .
+.TP
+.BI \-p " port"
+TCP control port (default: 5201).
+.TP
+.BI \-t " sec"
+Test duration in seconds (default: 5).
+.TP
+.BI \-l " len"
+Read/write buffer or datagram size in bytes (supports K/M suffix).
+Defaults: 4096 (TCP), 1024 (UDP), 64 (RTT).
+Maximum: 8192 (TCP), 1472 (UDP), 4096 (RTT).
+.TP
+.BI \-w " size"
+Request \fBSO_SNDBUF\fR and \fBSO_RCVBUF\fR sizes (supports K/M suffix).
+On 2.11BSD, \fBSB_MAX\fR caps socket buffers at 8192 bytes.
+.TP
+.BI \-i " sec"
+Print periodic interval statistics every \fIsec\fR seconds (TCP modes).
+.TP
+.B \-R
+Reverse direction (server sends to client; works for TCP and UDP).
+.TP
+.B \-b
+Bidirectional TCP transfer using non-blocking \fBselect\fR(2).
+.TP
+.B \-u
+Use UDP instead of TCP and report packet loss and out-of-order counts.
+.TP
+.BI \-B " kbps"
+Target UDP send rate in Kbps (0 = unpaced).
+.TP
+.B \-r
+TCP small-packet ping-pong round-trip latency test (enables \fBTCP_NODELAY\fR).
+.TP
+.BI \-n " count"
+Run \fIcount\fR round-trips in \fB\-r\fR mode instead of a fixed duration.
+.TP
+.B \-N
+Enable \fBTCP_NODELAY\fR.
+.TP
+.B \-1
+Exit after handling one client in server mode.
+.TP
+.B \-T
+Run built-in unit self-test and exit.
+.SH NOTES
+On 2.11BSD, \fBgettimeofday\fR(2) advances at the 60 Hz line clock (~16.7 ms).
+Use at least 1 second or several hundred round-trips in \fB\-r\fR mode so the
+averaged RTT is accurate.
