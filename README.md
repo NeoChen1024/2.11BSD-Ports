@@ -14,6 +14,7 @@ same sources.
 | Port | Description |
 |---|---|
 | [`iperf1nh`](ports/iperf1nh/) | Minimal TCP/UDP throughput and ping-pong RTT benchmark tool (2.11BSD and host) |
+| [`ecalc`](ports/ecalc/) | High-precision Euler's constant *e* calculator with FP11 `MODD` kernel and `libtmpmem` paged memory |
 
 ## Building on a host
 
@@ -23,6 +24,7 @@ Set paths via environment variables or a gitignored `local.mk`:
 |---|---|
 | `KB11_CC` | Path to host `kb11cc` binary (default: `kb11cc` in `PATH`; `-B` is added automatically when a path is given) |
 | `KB11_PASSES` | Optional override for the `-B` pass directory |
+| `KB11_SRC` | Path to `kb11cc/src` (for `libtmpmem` on host builds, and fallback when `KB11_ROOT` lacks `libtmpmem.a`; auto-detected from `KB11_CC` when adjacent) |
 | `KB11_ROOT` | Root directory of a 2.11BSD tree (headers and `libc.a`) for cross-compilation |
 | `KB11_EXEC` | Path to `neokb11-exec` for running PDP-11 tests on the host |
 

@@ -1,0 +1,78 @@
+.TH ECALC 1 "January 2027" "2.11BSD-Ports" "User Commands"
+.SH NAME
+ecalc \- high-precision calculator for Euler's constant e
+.SH SYNOPSIS
+.B ecalc
+[\fB\-t\fR \fIterms\fR | \fB\-d\fR \fIdigits\fR]
+[\fB\-b\fR \fIbatch\fR]
+[\fB\-m\fR \fIframes\fR]
+[\fB\-o\fR \fIfile\fR]
+[\fB\-q\fR]
+[\fB\-v\fR]
+.br
+.B ecalc
+\fB\-T\fR | \fB\-h\fR
+.SH DESCRIPTION
+.B ecalc
+computes
+.I e
+= 2.71828... using Steve Wozniak's fixed-point Horner recurrence in a high
+decimal radix (10^7, 10^8, or 10^9) stored as 32-bit limbs inside a
+.B libtmpmem
+paged pool (installed with \fBkb11cc\fR).
+.PP
+On 2.11BSD (PDP-11/70 with FP11 floating point),
+.B ecalc
+uses a small FP11 assembly kernel (\fBMODD\fR with 56-bit D-float precision)
+and keeps up to 28 KiB of 1 KiB pages resident in RAM (over 57,000 digits
+without touching disk).
+Larger calculations spill automatically to an unlinked file in
+.I /tmp
+with LRU eviction and dirty-page writeback.
+Because limbs are stored directly in decimal radix, output runs in linear time.
+.SH OPTIONS
+.TP
+.BI \-t " terms"
+Number of Taylor series terms (default: 1000).
+Prints the exact convergent fractional digits guaranteed by
+.IR terms !
+.TP
+.BI \-d " digits"
+Target number of fractional decimal digits (mutually exclusive with
+.BR \-t ).
+.TP
+.BI \-b " batch"
+Number of grouped divisors fused per page sweep (1..128, default: 128).
+.TP
+.BI \-m " frames"
+Number of resident 1 KiB
+.B tmpmem
+RAM page frames (2..28, default: 28).
+Lower values force earlier paging to
+.IR /tmp .
+.TP
+.BI \-o " file"
+Write output to
+.I file
+instead of standard output.
+.TP
+.B \-q
+Quiet mode: suppress the summary line on standard error.
+.TP
+.B \-v
+Verbose mode: print radix, limb/page counts, grouped-divisor count, and
+.I /tmp
+spill/load counts to standard error.
+.TP
+.B \-T
+Run built-in unit self-test (including forced
+.I /tmp
+paging verification) and exit.
+.TP
+.B \-h
+Print usage summary to standard error and exit.
+.SH FILES
+.TP
+.I /tmp/tm*
+Unlinked temporary backing file created only when the limb array exceeds
+the resident RAM frame count.
